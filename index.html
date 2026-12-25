@@ -5,11 +5,11 @@
 <title>Kumbha Mitra – Offline Map Test</title>
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <style>
-html,body{margin:0;height:100%;font-family:Arial,sans-serif}#map{position:absolute;inset:0}#top{position:absolute;z-index:2;top:12px;left:12px;right:12px;max-width:520px;background:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 2px 12px #0003}#top strong{display:block;font-size:16px;margin-bottom:4px}#status{font-size:13px;color:#444}#gps{position:absolute;z-index:2;right:12px;top:110px;padding:10px 13px;border:0;border-radius:9px;background:white;box-shadow:0 2px 8px #0003;font-size:14px}
+html,body{margin:0;height:100%;font-family:Arial,sans-serif}#map{position:absolute;inset:0}#top{position:absolute;z-index:2;top:12px;left:12px;right:12px;max-width:520px;background:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 2px 12px #0003}#top strong{display:block;font-size:16px;margin-bottom:4px}#status{font-size:13px;color:#444}#gps,#clear{position:absolute;z-index:2;right:12px;padding:10px 13px;border:0;border-radius:9px;background:white;box-shadow:0 2px 8px #0003;font-size:14px}#gps{top:110px}#clear{top:158px}#destination{position:absolute;z-index:2;left:12px;right:12px;bottom:12px;max-width:520px;background:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 2px 12px #0003;font-size:13px;display:none}
 </style>
 </head>
 <body>
-<div id="map"></div><div id="top"><strong>Kumbha Mitra – Nashik Map Test</strong><div id="status">Loading map data… Internet is required for the map library and background map in this test.</div></div><button id="gps">◎ My location</button>
+<div id="map"></div><div id="top"><strong>Kumbha Mitra – Nashik Map Test</strong><div id="status">Loading map data… Internet is required for the map library and background map in this test.</div></div><button id="gps">◎ My location</button><button id="clear">Clear destination</button><div id="destination"></div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
 <script>
@@ -25,6 +25,10 @@ html,body{margin:0;height:100%;font-family:Arial,sans-serif}#map{position:absolu
  map.addControl(new maplibregl.NavigationControl(),'bottom-right');
  map.on('load',()=>{map.fitBounds([[bounds[0],bounds[1]],[bounds[2],bounds[3]]],{padding:35});status.textContent='Map data loaded. Red lines = exported line features; orange areas = exported polygons. Background street tiles currently require internet.';});
  map.on('error',e=>{if(e?.error) console.warn(e.error);});
+ let destinationMarker=null;
+ const destinationBox=document.getElementById('destination');
+ map.on('click',e=>{const c=e.lngLat; if(destinationMarker) destinationMarker.remove(); destinationMarker=new maplibregl.Marker({color:'#d12b2b'}).setLngLat(c).addTo(map); destinationBox.style.display='block'; destinationBox.innerHTML='<strong>Destination selected</strong><br>Latitude: '+c.lat.toFixed(6)+'<br>Longitude: '+c.lng.toFixed(6)+'<br><span style="color:#9a3412">Route calculation is not installed yet. This test only selects and marks a destination.</span>'; });
+ document.getElementById('clear').onclick=()=>{if(destinationMarker) destinationMarker.remove(); destinationMarker=null; destinationBox.style.display='none';};
  document.getElementById('gps').onclick=()=>{if(!navigator.geolocation){status.textContent='Location is not available in this browser.';return;}navigator.geolocation.getCurrentPosition(p=>{const c=[p.coords.longitude,p.coords.latitude];map.flyTo({center:c,zoom:14});new maplibregl.Marker({color:'#146c43'}).setLngLat(c).addTo(map);},()=>status.textContent='Could not get location. Allow location permission and try again.',{enableHighAccuracy:true,timeout:15000});};
 })().catch(e=>{document.getElementById('status').textContent='Map setup error: '+e.message;});
 </script>
