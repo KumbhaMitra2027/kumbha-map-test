@@ -9,7 +9,7 @@ html,body{margin:0;height:100%;font-family:Arial,sans-serif}#map{position:absolu
 </style>
 </head>
 <body>
-<div id="map"></div><div id="top"><strong>Kumbha Mitra – Nashik Map Test</strong><div id="status">Loading map data… Internet is required for the map library and background map in this test.</div></div><button id="gps">◎ My location</button><button id="clear">Clear destination</button><div id="destination"></div>
+<div id="map"></div><div id="top"><strong>Kumbha Mitra – Nashik Map Test</strong><div id="status">Loading map data… Internet is required for the map library and background map in this test.</div></div><button id="gps">◎ My location</button><button id="clear">Clear destination</button><div id="destination" aria-live="polite"></div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
 <script>
@@ -23,12 +23,23 @@ html,body{margin:0;height:100%;font-family:Arial,sans-serif}#map{position:absolu
  const bounds=(meta.bounds||'73.329,19.495,74.311,20.409').split(',').map(Number);
  const map=new maplibregl.Map({container:'map',style:{version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap contributors'},km:{type:'vector',url:'pmtiles://'+new URL('./map-data.pmtiles',location.href).toString(),attribution:'© OpenStreetMap contributors'}} ,layers:[{id:'background',type:'background',paint:{'background-color':'#f3f0e8'}},{id:'osm-raster',type:'raster',source:'osm'},{id:'km-fill',type:'fill',source:'km','source-layer':sourceLayer,filter:['==',['get','osm_type'],'ways_poly'],paint:{'fill-color':'#e39b36','fill-opacity':0.28,'fill-outline-color':'#b56c16'}},{id:'km-lines',type:'line',source:'km','source-layer':sourceLayer,filter:['==',['get','osm_type'],'ways_line'],paint:{'line-color':'#b42318','line-width':2}},{id:'km-points',type:'circle',source:'km','source-layer':sourceLayer,filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':5,'circle-color':'#146c43','circle-stroke-color':'#fff','circle-stroke-width':1}}]},center:[73.82,19.95],zoom:10,minZoom:8,maxZoom:16});
  map.addControl(new maplibregl.NavigationControl(),'bottom-right');
- map.on('load',()=>{map.fitBounds([[bounds[0],bounds[1]],[bounds[2],bounds[3]]],{padding:35});status.textContent='Map data loaded. Red lines = exported line features; orange areas = exported polygons. Background street tiles currently require internet.';});
+ map.on('load',()=>{map.fitBounds([[bounds[0],bounds[1]],[bounds[2],bounds[3]]],{padding:35});status.textContent='Map data loaded. Tap the map to select a destination. Background street tiles currently require internet.';});
  map.on('error',e=>{if(e?.error) console.warn(e.error);});
  let destinationMarker=null;
  const destinationBox=document.getElementById('destination');
- map.on('click',e=>{const c=e.lngLat; if(destinationMarker) destinationMarker.remove(); destinationMarker=new maplibregl.Marker({color:'#d12b2b'}).setLngLat(c).addTo(map); destinationBox.style.display='block'; destinationBox.innerHTML='<strong>Destination selected</strong><br>Latitude: '+c.lat.toFixed(6)+'<br>Longitude: '+c.lng.toFixed(6)+'<br><span style="color:#9a3412">Route calculation is not installed yet. This test only selects and marks a destination.</span>'; });
- document.getElementById('clear').onclick=()=>{if(destinationMarker) destinationMarker.remove(); destinationMarker=null; destinationBox.style.display='none';};
+ // MapLibre's click event also fires for a tap on touch screens.
+ map.on('click',e=>{
+   const c=e.lngLat;
+   if(destinationMarker) destinationMarker.remove();
+   destinationMarker=new maplibregl.Marker({color:'#d12b2b'}).setLngLat(c).addTo(map);
+   destinationBox.style.display='block';
+   destinationBox.textContent='Destination selected — Latitude: '+c.lat.toFixed(6)+' | Longitude: '+c.lng.toFixed(6)+'. Route calculation is not included in this test yet.';
+ });
+ document.getElementById('clear').onclick=()=>{
+   if(destinationMarker) destinationMarker.remove();
+   destinationMarker=null;
+   destinationBox.style.display='none';
+ };
  document.getElementById('gps').onclick=()=>{if(!navigator.geolocation){status.textContent='Location is not available in this browser.';return;}navigator.geolocation.getCurrentPosition(p=>{const c=[p.coords.longitude,p.coords.latitude];map.flyTo({center:c,zoom:14});new maplibregl.Marker({color:'#146c43'}).setLngLat(c).addTo(map);},()=>status.textContent='Could not get location. Allow location permission and try again.',{enableHighAccuracy:true,timeout:15000});};
 })().catch(e=>{document.getElementById('status').textContent='Map setup error: '+e.message;});
 </script>
